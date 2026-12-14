@@ -4,6 +4,7 @@ import re
 
 import numpy as np
 import pandas as pd
+from pathlib import Path
 
 from xai4chem.explain.atoms import atom_attributions
 from xai4chem.explain.tables import cosine
@@ -38,13 +39,30 @@ def _views(featurizer, col, r, i, mol):
     return views, s[1]
 
 
-def _atom_maps(drawn, panels):
+def _atom_maps(drawn, panels, mol_id, col_name, image_dir=None):
     vmax = max(float(np.max(np.abs(v))) for _, v in panels) or 1.0
-    figs = "".join(f"<figure>{atom_svg(drawn, v, vmax)}<figcaption>{H.esc(t)}</figcaption></figure>" for t, v in panels)
-    return f'<div class="views">{figs}</div>{LEGEND}'
+    figs = []
+
+    if image_dir is not None:
+        image_dir = Path(image_dir)
+        image_dir.mkdir(parents=True, exist_ok=True)
+
+    for label, scores in panels:
+        svg = atom_svg(drawn, scores, vmax)
+
+        # Save highlighted molecule image
+        if image_dir is not None:
+            filename = f"{_safe(mol_id)}_{_safe(col_name)}_{_safe(label)}.svg"
+            (image_dir / filename).write_text(svg, encoding="utf-8")
+
+        figs.append(
+            f"<figure>{svg}<figcaption>{H.esc(label)}</figcaption></figure>"
+        )
+
+    return f'<div class="views">{"".join(figs)}</div>{LEGEND}'
 
 
-def card(featurizer, cols, res, i, mol_id, smi, mol, x_row, neighbour=None):
+def card(featurizer, cols, res, i, mol_id, smi, mol, x_row, neighbour=None, image_dir=None):
     """The card of one molecule: predictions, atom maps and the strongest contributions, per column."""
     labels = featurizer.labels()
     local = featurizer.molecule_labels(mol)
@@ -66,7 +84,7 @@ def card(featurizer, cols, res, i, mol_id, smi, mol, x_row, neighbour=None):
         parts.append(f'<div class="eyebrow" style="margin-top:12px">{H.esc(col.name)}</div>{H.kpis(stats)}')
         views = _views(featurizer, col, r, i, mol)
         if views is not None:
-            parts.append(_atom_maps(drawn, views[0]))
+            parts.append(_atom_maps(drawn, views[0], mol_id, col.name, image_dir))
         phi = r["phi_P"][i]
         order = np.argsort(-np.abs(phi))
         if featurizer.sparse:

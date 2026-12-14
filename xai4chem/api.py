@@ -549,7 +549,13 @@ def explain(model, smiles, output_dir="explanations", ids=None, domain=False, di
             for i, mol in enumerate(b_mols):
                 if mol is not None and len(cards) < MAX_CARDS:
                     nb = _neighbour(neighbours, start + i)
-                    cards.append(G.card(feat, cols, res, i, b_ids[i], b_smi[i], mol, X[i], nb))
+                    cards.append(
+                        G.card(
+                            feat, cols, res, i, b_ids[i], b_smi[i],
+                            mol, X[i], nb,
+                            image_dir=output_dir / "highlighted_images",
+                            )
+                        )
             if pair:
                 comparisons = [(col, compare_pair(col, res[col.name], X, b_mols, feat), res[col.name]) for col in cols]
             tick(stop)
