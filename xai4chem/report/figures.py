@@ -173,7 +173,8 @@ def importance(ax, st, labels, values, directions, n=12):
 
 def effects(ax, st, labels, phi, values, seed=0):
     """SHAP value of the top features, a row per feature and a dot per molecule, coloured by feature value."""
-    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.colors import LinearSegmentedColormap, Normalize
+    from matplotlib.cm import ScalarMappable
 
     phi, values = np.asarray(phi, dtype=float), np.asarray(values, dtype=float)
     if phi.size == 0:
@@ -193,6 +194,14 @@ def effects(ax, st, labels, phi, values, seed=0):
     ax.set_yticklabels([_short(label) for label in labels])
     st.label(ax, xlabel="SHAP value", ylabel="", title="")
 
+    # colour bar to the right
+    sm = ScalarMappable(norm=Normalize(0, 1), cmap=cmap)
+    cbar = ax.figure.colorbar(sm, ax=ax, pad=0.02, fraction=0.04, aspect=30)
+    cbar.set_ticks([0, 1])
+    cbar.set_ticklabels(["Low", "High"])
+    cbar.set_label("Feature value", labelpad=-8)
+    cbar.outline.set_visible(False)
+    return True
 
 # --- the hard head -----------------------------------------------------------------------------------
 
